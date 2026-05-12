@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ReadNovel</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ink:#1a1208;
+  --paper:#faf7f2;
+  --paper2:#f3ede3;
+  --paper3:#ece4d6;
+  --accent:#7c4f1e;
+  --accent2:#c8874a;
+  --accent-light:#f5e8d8;
+  --purple:#4a3580;
+  --easy-bg:#e8f5e2;--easy-tx:#2e6b1a;
+  --medium-bg:#fef3e2;--medium-tx:#8a5a0a;
+  --hard-bg:#fde8e8;--hard-tx:#8a1a1a;
+  --sidebar:200px;
+  --radius:10px;
+  --shadow:0 2px 16px rgba(80,40,0,0.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+
+/* ---- LAYOUT ---- */
+.app-shell{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--ink);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;padding:0}
+.main-area{margin-left:var(--sidebar);flex:1;min-height:100vh;background:var(--paper)}
+
+/* ---- SIDEBAR ---- */
+.logo{padding:28px 20px 22px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.logo-title{font-family:'Lora',serif;font-size:18px;color:#fff;letter-spacing:0.01em;line-height:1.2}
+.logo-sub{font-size:11px;color:rgba(255,255,255,0.38);letter-spacing:0.08em;text-transform:uppercase;margin-top:3px}
+.nav{padding:18px 0;flex:1}
+.nav-link{display:flex;align-items:center;gap:11px;padding:11px 20px;font-size:13px;color:rgba(255,255,255,0.55);cursor:pointer;transition:all 0.18s;border-left:3px solid transparent;letter-spacing:0.01em}
+.nav-link:hover{color:#fff;background:rgba(255,255,255,0.05)}
+.nav-link.active{color:#fff;border-left-color:var(--accent2);background:rgba(200,135,74,0.12)}
+.nav-link svg{width:17px;height:17px;flex-shrink:0;opacity:0.8}
+.nav-logout{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08)}
+.nav-logout a{display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,0.4);cursor:pointer;text-decoration:none;transition:color 0.15s}
+.nav-logout a:hover{color:#e57373}
+
+/* ---- PAGE WRAPPER ---- */
+.page{display:none;padding:36px 40px;max-width:900px}
+.page.active{display:block}
+.page-heading{font-family:'Lora',serif;font-size:26px;font-weight:600;color:var(--ink);margin-bottom:28px;letter-spacing:-0.01em}
+
+/* ---- SECTION LABEL ---- */
+.section-label{font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.section-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.show-all{font-size:12px;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.show-all:hover{color:var(--accent2)}
+
+/* ---- LAST READ ---- */
+.last-read-card{background:#fff;border:1px solid var(--paper3);border-radius:var(--radius);padding:18px;display:flex;gap:16px;align-items:center;cursor:pointer;transition:box-shadow 0.18s,transform 0.18s;margin-bottom:32px;box-shadow:var(--shadow)}
+.last-read-card:hover{box-shadow:0 6px 24px rgba(80,40,0,0.15);transform:translateY(-1px)}
+.book-thumb{width:64px;height:90px;background:var(--paper2);border-radius:6px;border:1px solid var(--paper3);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent2)}
+.book-thumb svg{width:28px;height:28px}
+.lr-title{font-family:'Lora',serif;font-size:16px;font-weight:600;margin-bottom:5px}
+.lr-meta{font-size:12px;color:#888;margin-bottom:10px}
+.stars{display:flex;gap:2px;margin-bottom:8px}
+.star{font-size:14px;color:#ddd}
+.star.on{color:#e8a020}
+.prog-wrap{background:var(--paper2);height:5px;border-radius:3px;margin-bottom:5px}
+.prog-fill{height:5px;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width 0.5s}
+.prog-text{font-size:11px;color:#999}
+
+/* ---- BOOK GRID ---- */
+.book-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:32px}
+.book-card{cursor:pointer;transition:transform 0.16s}
+.book-card:hover{transform:translateY(-3px)}
+.book-cover{height:100px;background:var(--paper2);border-radius:8px;border:1px solid var(--paper3);display:flex;align-items:center;justify-content:center;margin-bottom:8px;color:var(--accent2);font-size:11px;position:relative;overflow:hidden}
+.book-cover svg{width:26px;height:26px;opacity:0.5}
+.cover-color-0{background:#f0e6d6}
+.cover-color-1{background:#dde8f0}
+.cover-color-2{background:#e8ddf0}
+.cover-color-3{background:#ddf0e2}
+.cover-color-4{background:#f0dde3}
+.book-card-title{font-size:11px;font-weight:500;color:var(--ink);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.diff{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500}
+.easy{background:var(--easy-bg);color:var(--easy-tx)}
+.medium{background:var(--medium-bg);color:var(--medium-tx)}
+.hard{background:var(--hard-bg);color:var(--hard-tx)}
+
+/* ---- SEARCH ---- */
+.search-wrap{position:relative;margin-bottom:20px}
+.search-wrap input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--paper3);border-radius:var(--radius);background:#fff;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--ink);outline:none;transition:border 0.15s}
+.search-wrap input:focus{border-color:var(--accent2)}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#aaa}
+.catalog-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+
+/* ---- BOOKMARKS ---- */
+.bm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.empty-state{text-align:center;padding:48px 20px;color:#aaa}
+.empty-state svg{width:40px;height:40px;margin:0 auto 12px;display:block;opacity:0.3}
+.empty-state p{font-size:14px}
+
+/* ---- NOVEL DETAIL ---- */
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);cursor:pointer;margin-bottom:24px;transition:gap 0.15s}
+.back-btn:hover{gap:10px}
+.back-btn svg{width:16px;height:16px}
+.novel-layout{display:flex;gap:28px;align-items:flex-start}
+.novel-cover-lg{width:130px;min-width:130px;height:190px;border-radius:10px;border:1px solid var(--paper3);display:flex;align-items:center;justify-content:center;background:var(--paper2);color:var(--accent2)}
+.novel-cover-lg svg{width:40px;height:40px;opacity:0.5}
+.novel-title-lg{font-family:'Lora',serif;font-size:22px;font-weight:600;margin-bottom:8px}
+.novel-diff{margin-bottom:14px}
+.synopsis-head{font-family:'Lora',serif;font-size:14px;font-weight:600;margin-bottom:8px;text-decoration:underline;text-underline-offset:3px}
+.synopsis-body{font-size:13px;line-height:1.75;color:#555;margin-bottom:20px}
+.action-btns{display:flex;flex-direction:column;gap:10px;max-width:160px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:var(--radius);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid;font-weight:500;transition:all 0.16s}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-outline{background:#fff;color:var(--ink);border-color:var(--paper3)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn svg{width:15px;height:15px}
+
+/* ---- READ MODE ---- */
+.read-frame{background:#fff;border:1px solid var(--paper3);border-radius:var(--radius);padding:36px 44px;max-width:580px;box-shadow:var(--shadow)}
+.read-title-lg{font-family:'Lora',serif;font-size:20px;font-weight:600;text-align:center;margin-bottom:24px;color:var(--ink)}
+.read-body-text{font-family:'Lora',serif;font-size:14px;line-height:2;color:#3a3020;text-align:justify}
+.read-pagination{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:24px}
+.pg-arrow{width:32px;height:32px;border-radius:50%;border:1px solid var(--paper3);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:18px;transition:all 0.15s}
+.pg-arrow:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pg-num{font-size:13px;color:#999;min-width:60px;text-align:center}
+.quiz-cta{margin-top:20px;text-align:center}
+
+/* ---- QUIZ ---- */
+.quiz-frame{background:#fff;border:1px solid var(--paper3);border-radius:var(--radius);padding:36px;max-width:540px;box-shadow:var(--shadow)}
+.quiz-counter{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin-bottom:20px;text-align:center}
+.quiz-q-text{font-family:'Lora',serif;font-size:18px;font-weight:600;text-align:center;margin-bottom:6px;color:var(--ink);line-height:1.4}
+.quiz-hint{font-size:12px;color:#bbb;text-align:center;margin-bottom:24px}
+.quiz-opts{display:flex;flex-direction:column;gap:10px}
+.quiz-opt{padding:12px 16px;border:1px solid var(--paper3);border-radius:var(--radius);font-size:13px;cursor:pointer;color:var(--ink);background:#fff;transition:all 0.15s;text-align:left;font-family:'DM Sans',sans-serif}
+.quiz-opt:hover:not(.locked){border-color:var(--accent2);background:var(--accent-light)}
+.quiz-opt.correct{border-color:#2e6b1a;background:var(--easy-bg);color:#2e6b1a}
+.quiz-opt.wrong{border-color:#8a1a1a;background:var(--hard-bg);color:#8a1a1a}
+.quiz-opt.locked{cursor:default}
+.quiz-result-frame{text-align:center;padding:40px 20px}
+.result-score{font-family:'Lora',serif;font-size:52px;font-weight:600;color:var(--accent);line-height:1}
+.result-label{font-size:14px;color:#888;margin-top:8px;margin-bottom:24px}
+.result-msg{font-family:'Lora',serif;font-style:italic;font-size:16px;color:var(--ink);margin-bottom:28px}
+.quiz-nav-row{display:flex;justify-content:center;gap:12px;margin-top:24px}
+
+/* ---- TOAST ---- */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;font-size:13px;padding:10px 18px;border-radius:var(--radius);opacity:0;transform:translateY(8px);transition:all 0.25s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ---- MOBILE ---- */
+@media(max-width:600px){
+  .sidebar{width:54px;min-width:54px}
+  .logo-title,.logo-sub,.nav-link span,.nav-logout a span{display:none}
+  .nav-link{justify-content:center;padding:14px}
+  .main-area{margin-left:54px}
+  .page{padding:20px 16px}
+  .book-grid,.catalog-grid{grid-template-columns:repeat(3,1fr)}
+  .bm-grid{grid-template-columns:repeat(2,1fr)}
+  .novel-layout{flex-direction:column}
+  .read-frame{padding:20px}
+}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">ReadNovel</div>
+      <div class="logo-sub">slowreads.org</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-link active" onclick="goPage('home',this)" id="nav-home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+        <span>Home</span>
+      </div>
+      <div class="nav-link" onclick="goPage('catalog',this)" id="nav-catalog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>Catalog</span>
+      </div>
+      <div class="nav-link" onclick="goPage('bookmarks',this)" id="nav-bookmarks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        <span>Bookmarks</span>
+      </div>
+    </nav>
+    <div class="nav-logout">
+      <a href="#" onclick="return false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-area">
+
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="page-heading">Home</div>
+
+      <div class="section-label">Continue reading</div>
+      <div class="last-read-card" onclick="openNovel(0)">
+        <div class="book-thumb cover-color-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="lr-title">Pride and Prejudice</div>
+          <div class="stars">
+            <span class="star on">★</span><span class="star on">★</span><span class="star">★</span>
+          </div>
+          <div class="lr-meta">Medium difficulty · Jane Austen</div>
+          <div class="prog-wrap"><div class="prog-fill" style="width:52%"></div></div>
+          <div class="prog-text">52% — Chapter 18 of 61</div>
+        </div>
+      </div>
+
+      <div class="section-row">
+        <div class="section-label" style="margin-bottom:0">Trending now</div>
+        <div class="show-all" onclick="goPage('catalog',document.getElementById('nav-catalog'))">Show all →</div>
+      </div>
+      <div class="book-grid" id="trending-grid"></div>
+    </div>
+
+    <!-- CATALOG -->
+    <div class="page" id="page-catalog">
+      <div class="page-heading">Catalog</div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search novels…" oninput="filterCatalog(this.value)" id="catalog-search"/>
+      </div>
+      <div class="catalog-grid" id="catalog-grid"></div>
+    </div>
+
+    <!-- BOOKMARKS -->
+    <div class="page" id="page-bookmarks">
+      <div class="page-heading">Bookmarks</div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search bookmarked novels…" oninput="filterBookmarks(this.value)"/>
+      </div>
+      <div class="bm-grid" id="bm-grid"></div>
+    </div>
+
+    <!-- NOVEL DETAIL -->
+    <div class="page" id="page-novel">
+      <div class="back-btn" onclick="goBack()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Back
+      </div>
+      <div class="novel-layout">
+        <div class="book-cover novel-cover-lg" id="novel-cover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="novel-title-lg" id="novel-title">—</div>
+          <div class="novel-diff" id="novel-diff"></div>
+          <div class="stars" id="novel-stars" style="margin-bottom:14px"></div>
+          <div class="synopsis-head">Synopsis</div>
+          <div class="synopsis-body" id="novel-synopsis">—</div>
+          <div class="action-btns">
+            <button class="btn btn-primary" onclick="goPage('read',null)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Read
+            </button>
+            <button class="btn btn-outline" id="bm-btn" onclick="toggleBookmark()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="bm-icon"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+              <span id="bm-label">Bookmark</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- READ MODE -->
+    <div class="page" id="page-read">
+      <div class="back-btn" onclick="goPage('novel',null)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Read Mode
+      </div>
+      <div class="read-frame">
+        <div class="read-title-lg" id="read-title">—</div>
+        <div class="read-body-text" id="read-body"></div>
+        <div class="read-pagination">
+          <button class="pg-arrow" onclick="changePage(-1)">‹</button>
+          <div class="pg-num" id="pg-label">Page 1 / 3</div>
+          <button class="pg-arrow" onclick="changePage(1)">›</button>
+        </div>
+      </div>
+      <div class="quiz-cta" style="margin-top:20px">
+        <button class="btn btn-primary" onclick="startQuiz()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+          Take Quiz
+        </button>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="page" id="page-quiz">
+      <div class="back-btn" onclick="goPage('read',null)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Quiz Time
+      </div>
+      <div class="quiz-frame" id="quiz-frame"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- DATA ----
+const BOOKS = [
+  {id:0,title:"Pride and Prejudice",author:"Jane Austen",diff:"medium",stars:2,color:1,
+   synopsis:"A witty romantic novel following Elizabeth Bennet as she navigates issues of manners, morality, and marriage in early 19th-century England. When the proud Mr. Darcy enters her life, both must overcome their own prejudices to find love.",
+   pages:[
+     "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife. However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.",
+     "Mr. Bennet was so odd a mixture of quick parts, sarcastic humour, reserve, and caprice, that the experience of three-and-twenty years had been insufficient to make his wife understand his character. Her mind was less difficult to develop. She was a woman of mean understanding, little information, and uncertain temper.",
+     "Elizabeth, having rather expected to affront him, was amazed at his gallantry; but there was a mixture of sweetness and archness in her manner which made it difficult for her to affront anybody; and Darcy had never been so bewitched by any woman as he was by her."
+   ],
+   quiz:[
+     {q:"Who is the protagonist of this novel?",opts:["Emma Woodhouse","Elizabeth Bennet","Jane Fairfax","Catherine Morland"],ans:1},
+     {q:"What is Mr. Darcy's first name?",opts:["Charles","George","Fitzwilliam","Edward"],ans:2},
+     {q:"How many Bennet sisters are there?",opts:["Three","Four","Five","Six"],ans:2}
+   ]
+  },
+  {id:1,title:"Emma",author:"Jane Austen",diff:"easy",stars:1,color:0,
+   synopsis:"Emma Woodhouse, a clever and wealthy young woman, believes herself to be an excellent matchmaker. Her meddling in other people's love lives leads to comic misunderstandings and ultimately her own self-discovery.",
+   pages:["Emma Woodhouse, handsome, clever, and rich, with a comfortable home and happy disposition, seemed to unite some of the best blessings of existence; and had lived nearly twenty-one years in the world with very little to distress or vex her.","She was the youngest of the two daughters of a most affectionate, indulgent father; and had, in consequence of her sister's marriage, been mistress of his house from a very early period.","The real evils, indeed, of Emma's situation were the power of having rather too much her own way, and a disposition to think a little too well of herself; these were the disadvantages which threatened alloy to her many enjoyments."],
+   quiz:[
+     {q:"What is Emma's last name?",opts:["Bennet","Woodhouse","Dashwood","Morland"],ans:1},
+     {q:"Who is Emma's closest friend at the start?",opts:["Harriet Smith","Jane Fairfax","Miss Bates","Mrs. Weston"],ans:3},
+     {q:"What does Emma consider herself skilled at?",opts:["Painting","Matchmaking","Music","Riding"],ans:1}
+   ]
+  },
+  {id:2,title:"Jane Eyre",author:"Charlotte Brontë",diff:"easy",stars:1,color:4,
+   synopsis:"An orphan girl grows into a strong, independent woman while working as a governess at Thornfield Hall, where she falls in love with the brooding Mr. Rochester and uncovers his dark secret.",
+   pages:["There was no possibility of taking a walk that day. We had been wandering, indeed, in the leafless shrubbery an hour in the morning; but since dinner (Mrs. Reed, when there was no company, dined early) the cold winter wind had brought with it clouds so sombre, and a rain so penetrating, that further outdoor exercise was now out of the question.","I was glad of it: I never liked long walks, especially on chilly afternoons: dreadful to me was the coming home in the raw twilight, with nipped fingers and toes, and a heart saddened by the chidings of Bessie, the nurse.","Folds of scarlet drapery shut in my view to the right hand; to the left were the clear panes of glass, protecting, but not separating me from the drear November day."],
+   quiz:[
+     {q:"Where does Jane work as a governess?",opts:["Pemberley","Wuthering Heights","Thornfield Hall","Mansfield Park"],ans:2},
+     {q:"Who is Jane's employer?",opts:["Mr. Bingley","Mr. Rochester","Mr. Darcy","St. John Rivers"],ans:1},
+     {q:"What is Jane's background?",opts:["Wealthy heiress","Country doctor's daughter","Orphan","Vicar's daughter"],ans:2}
+   ]
+  },
+  {id:3,title:"Wuthering Heights",author:"Emily Brontë",diff:"hard",stars:3,color:2,
+   synopsis:"A dark, passionate tale of the destructive love between Catherine Earnshaw and the mysterious Heathcliff, set on the wild Yorkshire moors, spanning two generations of obsession and revenge.",
+   pages:["1801 — I have just returned from a visit to my landlord — the solitary neighbour that I shall be troubled with. This is certainly a beautiful country! In all England, I do not believe that I could have fixed on a situation so completely removed from the stir of society.","Wuthering Heights is the name of Mr. Heathcliff's dwelling. Wuthering being a significant provincial adjective, descriptive of the atmospheric tumult to which its station is exposed in stormy weather.","A capital fellow! He little imagined how my heart warmed towards him when I beheld his black eyes withdraw so suspiciously under their brows, as I rode up."],
+   quiz:[
+     {q:"Who is the narrator at the beginning of the novel?",opts:["Nelly Dean","Heathcliff","Lockwood","Edgar Linton"],ans:2},
+     {q:"What is the name of the Earnshaw family home?",opts:["Thrushcross Grange","Wuthering Heights","Pemberley","Thornfield"],ans:1},
+     {q:"Where was Heathcliff found as a child?",opts:["The moors","Liverpool","London","York"],ans:1}
+   ]
+  },
+  {id:4,title:"Great Expectations",author:"Charles Dickens",diff:"medium",stars:2,color:3,
+   synopsis:"Young Pip, a poor orphan, unexpectedly comes into a large fortune from an anonymous benefactor and sets out to become a gentleman, discovering along the way the true nature of wealth, class, and love.",
+   pages:["My father's family name being Pirrip, and my christian name Philip, my infant tongue could make of both names nothing longer or more explicit than Pip. So, I called myself Pip, and came to be called Pip.","I give Pirrip as my father's family name, on the authority of his tombstone and my sister — Mrs. Joe Gargery, who married the blacksmith. As I never saw my father or my mother, and never saw any likeness of either of them (for their days were long before the days of photographs), my first fancies regarding what they were like were unreasonably derived from their tombstones.","Ours was the marsh country, down by the river, within, as the river wound, twenty miles of the sea."],
+   quiz:[
+     {q:"What is Pip's real first name?",opts:["Peter","Philip","Paul","Patrick"],ans:1},
+     {q:"Who is Pip's secret benefactor?",opts:["Miss Havisham","Jaggers","Magwitch","Compeyson"],ans:2},
+     {q:"Who does Pip fall in love with?",opts:["Biddy","Estella","Clara","Miss Skiffins"],ans:1}
+   ]
+  },
+  {id:5,title:"Sense & Sensibility",author:"Jane Austen",diff:"easy",stars:1,color:0,
+   synopsis:"Two sisters, the sensible Elinor and the romantic Marianne Dashwood, navigate love, heartbreak, and social expectations after their family loses its fortune.",
+   pages:["The family of Dashwood had long been settled in Sussex. Their estate was large, and their residence was at Norland Park, in the centre of their property, where, for many generations, they had lived in so respectable a manner as to engage the general good opinion of their surrounding acquaintance.","The late owner of this estate was a single man, who lived to a very advanced age, and who for many years of his life, had a constant companion and housekeeper in his sister.","Her son was a steady respectable young man, who was sensible of his mother's worth, though no ways remarkable himself."],
+   quiz:[
+     {q:"Which sister represents 'sense'?",opts:["Marianne","Margaret","Elinor","Lucy"],ans:2},
+     {q:"Who breaks Marianne's heart?",opts:["Colonel Brandon","Edward Ferrars","John Willoughby","Robert Ferrars"],ans:2},
+     {q:"Where do the Dashwoods move after losing Norland?",opts:["Bath","Barton Cottage","London","Delaford"],ans:1}
+   ]
+  },
+  {id:6,title:"Northanger Abbey",author:"Jane Austen",diff:"easy",stars:1,color:4,
+   synopsis:"A parody of Gothic novels, following the naive Catherine Morland as she visits Bath and then Northanger Abbey, where her imagination runs wild with Gothic fantasies.",
+   pages:["No one who had ever seen Catherine Morland in her infancy would have supposed her born to be a heroine. Her situation in life, the character of her father and mother, her own person and disposition, were all equally against her.","Her father was a clergyman, without being neglected, or poor, and a very respectable man, though his name was Richard — and he had never been handsome. He had a considerable independence besides two good livings — and he was not in the least addicted to locking up his daughters.","Her mother was a woman of useful plain sense, with a good temper, and, what is more remarkable, with a good constitution."],
+   quiz:[
+     {q:"What genre does this novel parody?",opts:["Romance","Gothic fiction","Adventure","Historical fiction"],ans:1},
+     {q:"Who is Catherine's love interest?",opts:["Henry Tilney","John Thorpe","Captain Tilney","James Morland"],ans:0},
+     {q:"Where does Catherine have Gothic fantasies?",opts:["Bath","Northanger Abbey","Fullerton","London"],ans:1}
+   ]
+  },
+  {id:7,title:"Middlemarch",author:"George Eliot",diff:"hard",stars:3,color:2,
+   synopsis:"A sweeping portrait of provincial life in 19th-century England, interweaving the stories of idealistic Dorothea Brooke and ambitious Tertius Lydgate as they struggle against the constraints of society.",
+   pages:["Miss Brooke had that kind of beauty which seems to be thrown into relief by poor dress. Her hand and wrist were so finely formed that she could wear sleeves not less bare of style than those in which the Blessed Virgin appeared to Italian painters.","It was the fashion of that time to speak of 'a fine woman' with an air of concession, as if to render it complimentary.","She was usually spoken of as being remarkably clever, but with the addition that her sister Celia had more common-sense."],
+   quiz:[
+     {q:"Who is the central female protagonist?",opts:["Rosamond Vincy","Mary Garth","Dorothea Brooke","Celia Brooke"],ans:2},
+     {q:"What is Lydgate's profession?",opts:["Lawyer","Doctor","Clergyman","Banker"],ans:1},
+     {q:"Who does Dorothea first marry?",opts:["Will Ladislaw","Casaubon","Brooke","Bulstrode"],ans:1}
+   ]
+  },
+  {id:8,title:"Tess of the d'Urbervilles",author:"Thomas Hardy",diff:"hard",stars:3,color:3,
+   synopsis:"A tragic tale of Tess Durbeyfield, a young country woman whose life is shattered by social injustice, exploitation, and the rigid moral codes of Victorian England.",
+   pages:["On an evening in the latter part of May a middle-aged man was walking homeward from Shaston to the village of Marlott, in the adjoining Vale of Blakemore, or Blackmoor.","The pair of legs that carried him were rickety, and there was a bias in his gait which inclined him somewhat to the left of a straight line.","He occasionally gave a smart nod, as if in confirmation of some opinion, though he was not thinking of anything in particular."],
+   quiz:[
+     {q:"What does Tess's father discover about his ancestry?",opts:["He is of noble descent","He has a secret fortune","He is illegitimate","He has a long-lost twin"],ans:0},
+     {q:"Who seduces Tess?",opts:["Angel Clare","Alec d'Urberville","John Durbeyfield","Farmer Groby"],ans:1},
+     {q:"What is Tess's fate at the end?",opts:["She marries Angel","She emigrates","She is executed","She becomes a governess"],ans:2}
+   ]
+  },
+  {id:9,title:"Silas Marner",author:"George Eliot",diff:"medium",stars:2,color:1,
+   synopsis:"A miserly linen-weaver in rural England is robbed of his gold and left in despair, until the arrival of a golden-haired orphan child transforms and redeems his life.",
+   pages:["In the days when the spinning-wheels hummed busily in the farmhouses — and even great ladies, clothed in silk and thread-lace, had their toy spinning-wheels of polished oak — there might be seen in districts far away among the lanes, or deep in the bosom of the hills, certain pallid undersized men.","Silas Marner, the linen-weaver of the town called Raveloe, had worked for fifteen years among the scattered farm-steads.","He had come from a distant part of the country, and had settled in Raveloe with a small stock of money and a great deal of courage."],
+   quiz:[
+     {q:"What does Silas hoard obsessively?",opts:["Books","Gold coins","Wool","Medicines"],ans:1},
+     {q:"Who steals Silas's gold?",opts:["Godfrey Cass","Dunstan Cass","William Dane","Bob Cass"],ans:1},
+     {q:"What transforms Silas's life?",opts:["Finding his gold","A golden-haired child","Winning a lawsuit","A new friendship"],ans:2}
+   ]
+  }
+];
+
+// ---- STATE ----
+let bookmarks = JSON.parse(localStorage.getItem('rn_bookmarks')||'[]');
+let currentNovelId = 0;
+let currentPage = 1;
+let currentQ = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let prevPage = 'home';
+
+function saveBookmarks(){localStorage.setItem('rn_bookmarks',JSON.stringify(bookmarks));}
+
+// ---- NAVIGATION ----
+function goPage(id, navEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+  else {
+    const map={home:'nav-home',catalog:'nav-catalog',bookmarks:'nav-bookmarks'};
+    if(map[id]) document.getElementById(map[id]).classList.add('active');
+  }
+  if(id==='bookmarks') renderBookmarks();
+  if(id==='read'){currentPage=1;renderReadPage();}
+}
+
+function goBack(){goPage(prevPage, document.getElementById('nav-'+prevPage));}
+
+function openNovel(id, fromPage){
+  currentNovelId = id;
+  prevPage = fromPage || 'home';
+  const b = BOOKS[id];
+  document.getElementById('novel-title').textContent = b.title;
+  document.getElementById('novel-synopsis').textContent = b.synopsis;
+  const cover = document.getElementById('novel-cover');
+  cover.className = 'book-cover novel-cover-lg cover-color-'+b.color;
+  const diffEl = document.getElementById('novel-diff');
+  const diffMap = {easy:'Easy',medium:'Medium',hard:'Hard'};
+  diffEl.innerHTML = `<span class="diff ${b.diff}">${'★'.repeat(b.stars)} ${diffMap[b.diff]}</span>`;
+  const starsEl = document.getElementById('novel-stars');
+  starsEl.innerHTML = [1,2,3].map(i=>`<span class="star ${i<=b.stars?'on':''}" >★</span>`).join('');
+  updateBmBtn();
+  document.getElementById('page-novel').querySelector('.book-cover').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`;
+  goPage('novel', null);
+}
+
+// ---- READ ----
+function renderReadPage(){
+  const b = BOOKS[currentNovelId];
+  document.getElementById('read-title').textContent = b.title;
+  document.getElementById('read-body').textContent = b.pages[currentPage-1] || b.pages[0];
+  document.getElementById('pg-label').textContent = `Page ${currentPage} / ${b.pages.length}`;
+}
+
+function changePage(d){
+  const b = BOOKS[currentNovelId];
+  currentPage = Math.max(1, Math.min(b.pages.length, currentPage+d));
+  renderReadPage();
+}
+
+// ---- QUIZ ----
+function startQuiz(){
+  currentQ = 0; quizScore = 0;
+  goPage('quiz', null);
+  renderQuizQ();
+}
+
+function renderQuizQ(){
+  const b = BOOKS[currentNovelId];
+  const total = b.quiz.length;
+  if(currentQ >= total){
+    renderQuizResult(b); return;
+  }
+  const q = b.quiz[currentQ];
+  quizAnswered = false;
+  document.getElementById('quiz-frame').innerHTML = `
+    <div class="quiz-counter">Question ${currentQ+1} of ${total}</div>
+    <div class="quiz-q-text">${q.q}</div>
+    <div class="quiz-hint">Pick the correct answer</div>
+    <div class="quiz-opts">
+      ${q.opts.map((o,i)=>`<button class="quiz-opt" id="qopt-${i}" onclick="selectQuizOpt(${i})">${String.fromCharCode(65+i)}) ${o}</button>`).join('')}
+    </div>
+    <div class="quiz-nav-row" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="nextQuizQ()" style="min-width:120px">Next →</button>
+    </div>
+  `;
+}
+
+function selectQuizOpt(i){
+  if(quizAnswered) return;
+  quizAnswered = true;
+  const correct = BOOKS[currentNovelId].quiz[currentQ].ans;
+  if(i===correct) quizScore++;
+  document.querySelectorAll('.quiz-opt').forEach((el,idx)=>{
+    el.classList.add('locked');
+    if(idx===correct) el.classList.add('correct');
+    else if(idx===i) el.classList.add('wrong');
+  });
+}
+
+function nextQuizQ(){
+  currentQ++;
+  renderQuizQ();
+}
+
+function renderQuizResult(b){
+  const total = b.quiz.length;
+  const pct = Math.round((quizScore/total)*100);
+  const msgs = ["Keep reading — you'll get there! 📖","Not bad at all! Try again to perfect your score.","Great job! You really know this book. 🎉"];
+  const msg = quizScore===total ? msgs[2] : quizScore >= total/2 ? msgs[1] : msgs[0];
+  document.getElementById('quiz-frame').innerHTML = `
+    <div class="quiz-result-frame">
+      <div class="result-score">${quizScore}/${total}</div>
+      <div class="result-label">${pct}% correct</div>
+      <div class="result-msg">${msg}</div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="startQuiz()">Try Again</button>
+        <button class="btn btn-outline" onclick="goPage('home',document.getElementById('nav-home'))">Back to Home</button>
+      </div>
+    </div>
+  `;
+}
+
+// ---- BOOKMARKS ----
+function toggleBookmark(){
+  const idx = bookmarks.indexOf(currentNovelId);
+  if(idx>-1){bookmarks.splice(idx,1);showToast('Bookmark removed');}
+  else{bookmarks.push(currentNovelId);showToast('Bookmarked!');}
+  saveBookmarks();
+  updateBmBtn();
+}
+
+function updateBmBtn(){
+  const saved = bookmarks.includes(currentNovelId);
+  document.getElementById('bm-label').textContent = saved ? 'Bookmarked' : 'Bookmark';
+  document.getElementById('bm-icon').style.fill = saved ? 'currentColor' : 'none';
+}
+
+function renderBookmarks(filter){
+  const grid = document.getElementById('bm-grid');
+  const list = BOOKS.filter(b=>bookmarks.includes(b.id)).filter(b=>!filter||b.title.toLowerCase().includes(filter.toLowerCase()));
+  if(list.length===0){
+    grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+      <p>No bookmarks yet.<br>Browse the catalog to save books.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(b=>`
+    <div class="book-card" onclick="openNovel(${b.id},'bookmarks')">
+      <div class="book-cover cover-color-${b.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+      <div class="book-card-title">${b.title}</div>
+      <span class="diff ${b.diff}">${'★'.repeat(b.stars)} ${b.diff[0].toUpperCase()+b.diff.slice(1)}</span>
+    </div>`).join('');
+}
+
+function filterBookmarks(v){renderBookmarks(v);}
+
+// ---- CATALOG ----
+function renderCatalog(filter){
+  const grid = document.getElementById('catalog-grid');
+  const list = BOOKS.filter(b=>!filter||b.title.toLowerCase().includes(filter.toLowerCase())||b.author.toLowerCase().includes(filter.toLowerCase()));
+  grid.innerHTML = list.map(b=>`
+    <div class="book-card" onclick="openNovel(${b.id},'catalog')">
+      <div class="book-cover cover-color-${b.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+      <div class="book-card-title">${b.title}</div>
+      <span class="diff ${b.diff}">${'★'.repeat(b.stars)} ${b.diff[0].toUpperCase()+b.diff.slice(1)}</span>
+    </div>`).join('');
+}
+
+function filterCatalog(v){renderCatalog(v);}
+
+// ---- TRENDING ----
+function renderTrending(){
+  const grid = document.getElementById('trending-grid');
+  grid.innerHTML = BOOKS.slice(0,5).map(b=>`
+    <div class="book-card" onclick="openNovel(${b.id},'home')">
+      <div class="book-cover cover-color-${b.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+      <div class="book-card-title">${b.title}</div>
+      <span class="diff ${b.diff}">${'★'.repeat(b.stars)} ${b.diff[0].toUpperCase()+b.diff.slice(1)}</span>
+    </div>`).join('');
+}
+
+// ---- TOAST ----
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ---- INIT ----
+renderTrending();
+renderCatalog();
+</script>
+</body>
+</html>
